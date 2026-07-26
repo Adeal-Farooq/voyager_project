@@ -1,0 +1,41 @@
+# Cache
+VOYAGER-TRAVEL-V3/data_cache/
+
+# or at least
+*.pkl
+
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+*.db
+*.sqlite3
+frontend/node_modules/
+frontend/dist/
+backend/__pycache__/
+ml/__pycache__/
+data_cache/processed/
+
+# Node Modules
+node_modules/
+n8n-instance/node_modules/
+n8n-instance/dist/
+
+# Git internals
+.git/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+.env
+# Cache
+VOYAGER-TRAVEL-V3/data_cache/
+
+# or at least
+*.pkl

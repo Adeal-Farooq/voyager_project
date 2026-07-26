@@ -1,0 +1,134 @@
+{
+  "id": "18347807-7327-49ed-a6c1-ee1f08e59ec4",
+  "name": "Weather & Traffic Check Workflow",
+  "active": true,
+  "nodes": [
+    {
+      "id": "webhook-2",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "path": "weather-traffic",
+        "options": {}
+      }
+    },
+    {
+      "id": "weather-1",
+      "name": "Open-Meteo API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        450,
+        300
+      ],
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=12.97&longitude=77.59&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia/Kolkata",
+        "options": {}
+      }
+    },
+    {
+      "id": "openrouter-2",
+      "name": "OpenRouter Impact Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        650,
+        300
+      ],
+      "parameters": {
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "openai/gpt-4o-mini"
+            },
+            {
+              "name": "messages",
+              "value": "[{\"role\":\"system\",\"content\":\"You are a travel weather analyst for Bengaluru. Return ONLY valid JSON.\"},{\"role\":\"user\",\"content\":\"Current weather data: {{$node['Open-Meteo API'].json}}. Location: {{$json.body.location or 'Bengaluru'}}. Return JSON with: condition (string), temperature_celsius (string), impact ('minor'/'moderate'/'severe'), recommendation (string), traffic_alert (string or null).\"}]"
+            },
+            {
+              "name": "max_tokens",
+              "value": 512
+            },
+            {
+              "name": "temperature",
+              "value": 0.3
+            },
+            {
+              "name": "response_format",
+              "value": {
+                "type": "json_object"
+              }
+            }
+          ]
+        },
+        "options": {
+          "headers": {
+            "Authorization": "Bearer OPENROUTER_API_KEY",
+            "HTTP-Referer": "http://localhost:8006",
+            "X-Title": "VOYAGER App"
+          }
+        }
+      }
+    },
+    {
+      "id": "response-2",
+      "name": "Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        850,
+        300
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Open-Meteo API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open-Meteo API": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter Impact Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Impact Analysis": {
+      "main": [
+        [
+          {
+            "node": "Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "staticData": null,
+  "pinData": {},
+  "versionId": "43d6fec3-fa65-4d36-abf0-54ee79a84953",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "updatedAt": "2026-01-01T00:00:00.000Z"
+}

@@ -1,0 +1,97 @@
+{
+  "name": "Ride Price Estimation",
+  "nodes": [
+    {
+      "id": "wh",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "path": "ride-prices",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "ride-prices"
+    },
+    {
+      "id": "or",
+      "name": "OpenRouter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        450,
+        300
+      ],
+      "parameters": {
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "method": "POST",
+        "sendBody": true,
+        "body": "{\"model\": \"openai/gpt-4o-mini\", \"messages\": [{\"role\": \"system\", \"content\": \"You are a Bengaluru ride price estimator. Return ONLY valid JSON.\"}, {\"role\": \"user\", \"content\": \"Estimate ride prices from {{$json.body.source}} to {{$json.body.destination}} in Bengaluru. Return a JSON array of objects with: provider (Uber/Ola/Rapido), mode (cab_economy/cab_premium/auto/bike), price (int INR), eta_minutes (int), note (string). Include 4-5 realistic options.\"}], \"max_tokens\": 512, \"temperature\": 0.3}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer OPENROUTER_API_KEY"
+            },
+            {
+              "name": "HTTP-Referer",
+              "value": "http://localhost:8006"
+            },
+            {
+              "name": "X-Title",
+              "value": "VOYAGER App"
+            }
+          ]
+        },
+        "options": {
+          "bodyContentType": "json"
+        }
+      }
+    },
+    {
+      "id": "resp",
+      "name": "Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        650,
+        300
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter": {
+      "main": [
+        [
+          {
+            "node": "Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "pinData": {},
+  "staticData": null,
+  "tags": []
+}

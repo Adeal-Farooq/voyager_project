@@ -1,0 +1,4 @@
+INFO:     127.0.0.1:57871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53329 - "POST /api/routes/plan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53329 - "POST /api/routes/plan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53329 - "POST /api/routes/plan HTTP/1.1" 200 OK
