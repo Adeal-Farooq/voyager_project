@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react'
 import SearchPanel from '../components/SearchPanel'
 import AToBPanel from '../components/AToBPanel'
-import TripPanel from '../components/TripPanel'
+import TripPlanner from '../components/TripPlanner'
 import RouteTimeline from '../components/RouteTimeline'
 import SegmentPanel from '../components/SegmentPanel'
 import DiscoveryPanel from '../components/DiscoveryPanel'
@@ -258,7 +258,7 @@ const MainPage = React.memo(function MainPage({
           />
         )
       case 'trip':
-        return <TripPanel />
+        return <TripPlanner />
       default:
         return null
     }

@@ -1,75 +1,77 @@
-# VOYAGER - Known Issues & Problems
+# VOYAGER — Known Issues & Problems
 
-*Last Updated: July 25, 2026*
+*Last Updated: July 26, 2026*
 
 ---
 
 ## Critical / Blocking
 
-1. **OSRM unreachable** — `router.project-osrm.org` returns connection errors. All driving/walking paths are interpolated straight-line-with-bulge, not actual road-following paths. No fix possible without a local OSRM instance or alternative routing service (e.g., GraphHopper, Valhalla).
+1. **OSRM unreachable** — `router.project-osrm.org` returns connection errors. All walking paths fall back to straight-line interpolation. No fix without a local OSRM instance or GraphHopper API key (`backend/core/config.py`).
 
-2. **OpenRouter API key may not work** — The key `sk-or-v1-f6b1a42a...` is present in the codebase but may be expired or rate-limited. No LLM features (live pricing, place verification, weather impact) are functional until this is resolved.
+2. **OpenRouter API key may not work** — No LLM features (live pricing, place verification, weather impact) are functional.
 
-3. **GraphHopper API key empty** — Falls back to OSRM then interpolated. All transit path coordinates use GTFS shapes (when available) or interpolated straight lines.
+3. **GraphHopper API key empty** — Falls back to OSRM → interpolated. Walking geometry quality is poor.
 
-4. **GTFS loading ~41s at startup** — synchronous, blocks server start. Pickle cache helps on subsequent restarts but first load is slow.
+4. **GTFS loading ~41s at startup** — Synchronous, blocks server start. Pickle cache mitigates on restarts (~2s), but first load is slow.
 
-## High Priority (V2 Engine)
+5. **Only 1-3 unique routes for most OD pairs** — RAPTOR finds limited bus route alternatives from BMTC GTFS data. The graph has limited route connectivity.
 
-5. **Only 1 unique route for most OD pairs** — The V2 graph router's 5 strategy profiles often produce identical routes due to limited bus route alternatives in the graph. Dijkstra finds the same optimal path regardless of weight adjustments.
+## High Priority
 
-6. **Metro edges near 0 for HSR Layout area routes** — The Purple Line (Baiyappanahalli↔Kengeri) and Green Line (Nagasandra↔Yelachenahalli) don't approach the HSR Layout area within the 1.5km walk radius, so metro is rarely included as an option.
+6. **No real-time data** — Bus times are static GTFS schedules, not live GPS tracking.
 
-7. **Multi-transfer bus routes limited** — The graph currently supports single-bus-leg + walk only. Multi-bus journeys (transfer between bus routes) need graph expansion with intermediate transfer nodes.
+7. **Fare calculation is approximate** — Bus fares use slab-based distance formula (`backend/routing/raptor_router.py` and `backend/app/journey/fare_calculator.py`), not actual route-specific fares. Slab data duplicated across both files.
 
-8. **GTFS stop name matching is fuzzy** — The case-insensitive substring match misses many stops due to spelling variations, abbreviations ("STN" vs "Station"), and inconsistent naming between CSV and GTFS data.
+8. **GTFS stop name matching is fuzzy** — Case-insensitive substring match misses stops due to spelling variations, abbreviations ("STN" vs "Station"), inconsistent naming between CSV and GTFS data.
 
-9. **Bus route numbers show internal codes** — Instead of human-readable names like "500A" or "KBS-1", some routes display internal BMTC point-to-point identifiers (e.g., "MF-28 JKLO-ISROQ-LGRNB"). Need CSV→GTFS route mapping.
+9. **Bus route numbers show internal codes** — Some routes display internal BMTC point-to-point identifiers instead of human-readable names like "500A". CSV→GTFS route mapping needed.
 
-## High Priority (V1 Legacy)
+10. **Metro edges rarely included** — Purple/Green lines don't approach HSR Layout area within walk radius (~1km). Metro service gap for large parts of the city.
 
-10. **Response time ~10-30s for medium routes** (Yelahanka → MG Road) — Even with caching, the recursive segment tree with OSRM + LLM calls makes it slow. Mitigated by V2 engine (2-4s).
-
-11. **Circular routing still possible** — `_is_visited()` uses 300m haversine radius, but two stops ~300m apart on different routes can still create loops.
-
-12. **Some bus paths show empty arrays** — when GTFS shape data doesn't cover the specific stop-to-stop segment.
+11. **Multi-transfer bus routes limited** — RAPTOR supports transfers, but BMTC data has limited useful transfer connections.
 
 ## Medium Priority
 
-13. **Final-mile walk/cab options show for distant stops** — a bus arrival 5km from destination still shows "walk" as an option (should only show when <2km).
+12. **Three parallel routing engines** (RAPTOR active, V2 graph fallback, V1 transit_service) — 2× GTFS loaders exist (legacy `gtfs_service.py` and new `gtfs/gtfs_loader.py`). Technical debt.
 
-14. **Historical data only, no real-time** — bus times are based on static GTFS schedules, not live GPS tracking of buses.
+13. **V2 engine lacks V3 features** — No RAPTOR, no spatial grid, no parallel geometry, no recommendation system. Fallback is noticeably slower.
 
-15. **Fare calculation is approximate** — bus fares use slab-based distance formula, not actual route-specific fares.
+14. **V1 engine (transit_service.py) is 2315 lines** — Bare excepts, duplicated logic, dead code. Deprecated but not deleted.
 
-16. **No battery/context awareness** — doesn't consider whether the user is low on battery or has specific time constraints.
+15. **OpenRouter API key exposed in git history** — Sensitive key committed. Needs rotation and `.gitignore` enforcement.
 
-17. **No AC Vajra bus option** — V1 segment UI only shows `bus_ordinary` mode, not `bus_ac_vajra`.
+16. **No authentication on any API endpoint** — All `/api/*` endpoints are publicly accessible.
 
-18. **KIA buses not in segment UI** — KIA routes are only in route_plan legacy endpoint, not in segment builder.
+17. **Walking geometry quality is poor** — Without OSRM/GraphHopper, walking paths are interpolated straight lines from source to bus stop.
 
-19. **Multi-stop waypoint routes limited** — waypoint stops don't auto-refresh downstream segments.
+18. **Docker not production-ready** — Frontend uses Vite dev server, no `.dockerignore`, no health checks, no CI/CD.
 
-## Low Priority / Polishing
+## Low Priority / Technical Debt
 
-20. **UI: Column layout breaks for >5 columns** on smaller screens (V1 SegmentPanel).
+19. **Haversine duplicated in 6+ files** — `backend/routing/utils.py`, `backend/gtfs/stop_index.py`, `backend/gtfs/shape_index.py`, `backend/core/spatial_grid.py`, `backend/engine/transit_graph.py`, `backend/app/journey/utils.py`.
 
-21. **No loading spinner per column** — the entire panel shows one loading state even though columns load progressively.
+20. **`time_to_seconds` duplicated in 8+ files** — Same logic implemented independently across modules.
 
-22. **Train data is hardcoded** (only 5 destination cities: Mysuru, Hubballi, Mangaluru, Belagavi, Ballari). No live train queries.
+21. **30+ bare `except:` clauses** across the codebase — Masks real errors.
 
-23. **Metro interchange stations limited** — only Majestic/Sampige Road, Yeshwanthpur, Baiyappanahalli hardcoded as interchange hubs.
+22. **40+ `# type: ignore` or implicit `any` in frontend** — TypeScript strict mode disabled.
 
-24. **Map re-centers on every selection** — disorienting for users exploring options.
+23. **Thread-unsafe module-level globals** in `backend/engine/transit_graph.py`.
 
-25. **CSS not fully responsive for mobile** — fixed-width columns overflow on small screens.
+24. **No E2E tests** — 246 unit tests exist but no integration/E2E coverage.
 
-26. **No traffic overlay in V2** — traffic data exists but only rendered in V1 via legacy endpoint.
+25. **No PWA/offline mode** — Requires internet connection.
 
-27. **No multi-language support** — Kannada/Hindi interface not available.
+26. **No multi-language support** — Kannada/Hindi interface not available.
 
-28. **No PWA/offline mode** — requires internet connection.
+27. **Train data hardcoded** (5 cities only: Mysuru, Hubballi, Mangaluru, Belagavi, Ballari).
 
-29. **No KIA bus tracking or departure timings** — static data only.
+28. **CSS not fully responsive for mobile** — Some pages overflow on small screens.
 
-30. **Docker deployment not production-ready** — frontend uses Vite dev server, no .dockerignore, no health checks.
+29. **No KIA/AC Vajra bus option in RAPTOR** — V3 only includes ordinary BMTC buses. AC Vajra and KIA routes not indexed.
+
+30. **Map re-centers on every selection** — Disorienting for users exploring multiple route options.
+
+31. **Startup logs show `httpx` connection errors for OSRM** — Non-blocking but noisy.
+
+32. **Cache warming (service_trip + shape_length) adds ~0.5s to startup** — Visible in logs.

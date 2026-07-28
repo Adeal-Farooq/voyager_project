@@ -233,3 +233,152 @@ export interface TransitOption extends SegmentStepOption {
   dropoff_walk_min?: number
   dropoff_to_dest_km?: number
 }
+
+export interface TripPlace {
+  id: string
+  name: string
+  category: string
+  description: string
+  lat: number
+  lng: number
+  visit_duration_minutes: number
+  entry_fee_per_person: number
+  rating: number
+  review_count: number
+  best_times: string[]
+  crowd_info: Record<string, string>
+  opening_hours?: Record<string, string>
+  tags: string[]
+  family_friendly: boolean
+  physically_demanding: boolean
+  accessibility_notes?: string
+  address?: string
+  image_url?: string
+  avg_food_cost_nearby: number
+  price_tier: string
+  why_recommended: string
+}
+
+export interface TripPlaceVisit {
+  place: TripPlace
+  order: number
+  start_time: string
+  end_time: string
+  visit_duration_minutes: number
+  entry_cost_total: number
+  food_cost_estimate: number
+}
+
+export interface TripTransportSegment {
+  from_name: string
+  to_name: string
+  mode: string
+  duration_minutes: number
+  fare: number
+  route_details?: string | null
+  polyline: number[][]
+  distance_km: number
+}
+
+export interface TripItineraryDay {
+  day_number: number
+  date?: string | null
+  places: TripPlaceVisit[]
+  transport_segments: TripTransportSegment[]
+  total_visit_minutes: number
+  total_transport_minutes: number
+  total_buffer_minutes: number
+  total_cost: number
+  cluster_center_lat: number
+  cluster_center_lng: number
+}
+
+export interface TripBudgetCategory {
+  allocated: number
+  spent: number
+  remaining: number
+}
+
+export interface TripBudgetBreakdown {
+  total_budget: number
+  total_spent: number
+  total_remaining: number
+  stay: TripBudgetCategory
+  food: TripBudgetCategory
+  transport: TripBudgetCategory
+  attractions: TripBudgetCategory
+  misc: TripBudgetCategory
+}
+
+export interface TripStayRecommendation {
+  name: string
+  lat: number
+  lng: number
+  cost_per_night: number
+  total_cost: number
+  avg_daily_travel_distance_km: number
+  nights: number
+  notes: string
+}
+
+export interface TripSummary {
+  total_places: number
+  total_sightseeing_minutes: number
+  total_transport_minutes: number
+  total_cost: number
+  budget_utilization_pct: number
+  top_recommendation: string
+  stay?: TripStayRecommendation | null
+}
+
+export interface TripPlanResponse {
+  status: string
+  days: TripItineraryDay[]
+  budget: TripBudgetBreakdown
+  summary: TripSummary
+  message: string
+}
+
+export type TripPlanRequest = {
+  destination: string
+  start_date?: string | null
+  end_date?: string | null
+  num_days: number
+  flexible_dates: boolean
+  group_size: number
+  group_type: string
+  budget: number
+  budget_is_per_person: boolean
+  budget_split?: Record<string, number> | null
+  interests: string[]
+  pace: string
+}
+
+export const INTEREST_OPTIONS = [
+  { value: 'nature', label: 'Nature & Scenery', icon: 'forest' },
+  { value: 'history', label: 'History & Heritage', icon: 'account_balance' },
+  { value: 'food', label: 'Food & Local Cuisine', icon: 'restaurant' },
+  { value: 'adventure', label: 'Adventure & Outdoor', icon: 'hiking' },
+  { value: 'shopping', label: 'Shopping', icon: 'shopping_bag' },
+  { value: 'nightlife', label: 'Nightlife', icon: 'nightlife' },
+  { value: 'relaxation', label: 'Relaxation / Wellness', icon: 'spa' },
+  { value: 'photography', label: 'Photography Spots', icon: 'photo_camera' },
+  { value: 'religious', label: 'Religious / Spiritual', icon: 'temple_hindu' },
+  { value: 'museums', label: 'Museums & Art', icon: 'museum' },
+  { value: 'offbeat', label: 'Offbeat / Hidden Gems', icon: 'explore' },
+]
+
+export const GROUP_TYPES = [
+  { value: 'solo', label: 'Solo', icon: 'person' },
+  { value: 'couple', label: 'Couple', icon: 'favorite' },
+  { value: 'friends', label: 'Friends', icon: 'groups' },
+  { value: 'family_with_kids', label: 'Family with kids', icon: 'family_restroom' },
+  { value: 'family_without_kids', label: 'Family without kids', icon: 'family_history' },
+  { value: 'seniors', label: 'Senior citizens', icon: 'elderly' },
+]
+
+export const PACE_OPTIONS = [
+  { value: 'relaxed', label: 'Relaxed', description: '2-3 places/day, more buffer time', icon: 'slow_motion_video' },
+  { value: 'balanced', label: 'Balanced', description: '3-4 places/day', icon: 'speed' },
+  { value: 'packed', label: 'Packed', description: '5+ places/day, minimal buffer', icon: 'rocket_launch' },
+]

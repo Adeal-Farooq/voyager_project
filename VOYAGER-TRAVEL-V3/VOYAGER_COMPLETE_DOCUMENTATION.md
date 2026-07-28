@@ -1,4 +1,8 @@
-# VOYAGER — Complete Project Documentation
+# [ARCHIVED] VOYAGER — Complete Project Documentation
+
+> **⚠️ ARCHIVED — Last Updated: July 26, 2026**  
+> This document describes the V1/V2-era codebase for historical reference only.  
+> **For the current project state, see [`PROJECT_DOCUMENTATION.md`](./PROJECT_DOCUMENTATION.md)** which covers V3 RAPTOR routing, GTFS data layer, journey builder, recommendation engine, performance optimizations, and production readiness.
 
 > **Bengaluru Multi-Modal Transit Navigator**
 > A comprehensive journey planner covering buses (BMTC), metro (Namma Metro), trains (Indian Railways), cabs, auto-rickshaws, bikes, and walking — with live GPS tracking, LLM-powered pricing, and progressive multi-column segment UI.

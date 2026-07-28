@@ -1,4 +1,8 @@
-# VOYAGER — Complete Project Documentation (V1 Era)
+# [ARCHIVED] VOYAGER — Complete Project Documentation (V1 Era)
+
+> **⚠️ ARCHIVED — Last Updated: July 26, 2026**  
+> This document covers the V1-era codebase and is preserved for historical reference only (granular V1 implementation details).  
+> **For the current project state, see [`PROJECT_DOCUMENTATION.md`](./PROJECT_DOCUMENTATION.md)** which covers V3 RAPTOR routing, GTFS data layer, journey builder, recommendation engine, performance optimizations, and production readiness.
 
 > **Last Updated**: July 15, 2026 (V1 Legacy Documentation)  
 > **Project Status**: V2 Engine Active — V1 Segment Builder Legacy  

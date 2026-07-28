@@ -653,6 +653,94 @@ Startup sequence in `main.py`:
 11. No authentication on any API endpoint
 12. API keys in git history
 
+## Trip Planner Module (Phase 8)
+
+### Purpose
+A destination-and-itinerary planning system that answers "where should I go, in what order, at what time, and within what budget" — reusing the existing A-to-B segment engine for all inter-place transport.
+
+### Architecture
+```
+User (Trip tab, multi-step form Steps 1-7)
+  -> POST /api/trip/plan (TripPlanRequest)
+    -> TripPlannerService.plan_trip()
+      -> PlacesDiscovery.discover_places() [ranking/scoring]
+      -> ItineraryBuilder.build_itinerary() [clustering + ordering]
+      -> BudgetEngine.compute_budget() [per-category breakdown]
+      -> StayRecommender.recommend_stay() [central location]
+      -> TripPlanResponse
+
+  -> POST /api/trip/edit (EditAction)
+    -> TripPlannerService.edit_trip() [swap/remove/reorder]
+      -> recalculates affected day + budget
+```
+
+### Backend Files (`backend/app/trip/`)
+| File | Purpose |
+|------|---------|
+| `models.py` | `TripPlanRequest`, `TripPlanResponse`, `Place`, `PlaceVisit`, `ItineraryDay`, `TransportSegment`, `BudgetBreakdown`, `TripSummary`, `StayRecommendation`, `EditAction` |
+| `places_data.py` | Static dataset of 33 Bengaluru places (nature, history, food, adventure, shopping, nightlife, religious, museums) with tags, ratings, coordinates, visit durations, crowd info |
+| `places_discovery.py` | Scoring formula: `interest_match×0.35 + rating_normalized×0.25 + group_type_fit×0.20 + crowd_penalty×0.10 + uniqueness×0.10`. Category diversity cap (40%). Filtering by group type (family_with_kids, seniors). Destination suggestions by climate/theme |
+| `itinerary_builder.py` | Greedy k-means clustering for day allocation. Nearest-neighbor within-day ordering. Time-of-day constraint layering (early_morning→sunrise, afternoon→indoor, evening→sunset, night→nightlife) |
+| `budget_engine.py` | Per-category budget allocation (Stay/Food/Transport/Attractions/Misc). Overspend suggestions (swap free alt, remove lowest-scored). Surplus upgrades (dining, guided tour, extra place) |
+| `stay_recommender.py` | 8 candidate areas (MG Road, Indiranagar, Koramangala, Whitefield, etc). Picks nearest to clustered place centroids. Handles single-stay vs multi-stay scenarios |
+| `trip_planner_service.py` | Orchestrator: places → itinerary → budget → stay → response. Also handles edit operations (swap/remove/reorder) with downstream recalculation |
+
+### API Endpoints (`backend/api/trip_planner.py`)
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/trip/plan` | POST | Generate full trip plan from request |
+| `/api/trip/edit` | POST | Edit existing plan (swap/remove/reorder) |
+| `/api/trip/destination-suggestions` | GET | Get destination ideas by climate/theme |
+| `/api/trip/places` | GET | List all places in dataset |
+
+### Frontend (`frontend/src/components/TripPlanner.tsx`)
+- 614-line component replacing TripPanel.tsx
+- 7-step guided form: Destination (with suggest toggle) → Duration → Group → Budget → Interests → Pace → Summary
+- Editable step summary bar at top (after Step 1)
+- `ItineraryView` shows day-by-day timeline with place cards, transport segments, budget breakdown, stay recommendation
+- Category icons per place type. Mode-colored transport indicators
+- Full TypeScript types in `frontend/src/types/index.ts` (18 new interfaces + `INTEREST_OPTIONS`, `GROUP_TYPES`, `PACE_OPTIONS`)
+- API functions in `frontend/src/services/api.ts` (`planTrip()`, `getTripDestinationSuggestions()`)
+
+### Trip Plan Request Schema
+```json
+{
+  "destination": "Mysuru",
+  "start_date": null, "end_date": null,
+  "num_days": 3, "flexible_dates": true,
+  "group_size": 2, "group_type": "friends",
+  "budget": 10000, "budget_is_per_person": false,
+  "budget_split": null,
+  "interests": ["nature", "food", "history"],
+  "pace": "balanced"
+}
+```
+
+### Trip Plan Response Schema
+```json
+{
+  "status": "success",
+  "days": [{
+    "day_number": 1,
+    "places": [{"place": {...}, "order": 0, "visit_duration_minutes": 120, "entry_cost_total": 60, "food_cost_estimate": 400}],
+    "transport_segments": [{"from_name": "...", "to_name": "...", "mode": "bus|walk", "duration_minutes": 15, "fare": 20}],
+    "total_visit_minutes": 525, "total_transport_minutes": 449, "total_buffer_minutes": 0, "total_cost": 260,
+    "cluster_center_lat": 12.95, "cluster_center_lng": 77.58
+  }],
+  "budget": {"total_budget": 10000, "total_spent": 3903, "total_remaining": 6097, "stay": {...}, "food": {...}, "transport": {...}, "attractions": {...}, "misc": {...}},
+  "summary": {"total_places": 6, "total_sightseeing_minutes": 630, "total_transport_minutes": 459, "total_cost": 6403, "budget_utilization_pct": 39.0, "top_recommendation": "...", "stay": {...}},
+  "message": "optional warnings/fixes"
+}
+```
+
+### Key Design Decisions
+- **Reuses A-to-B engine** for transport segments (bus/walk fare estimation → will call real segment engine in next iteration)
+- **No LLM dependency** — place data is static; ranking is algorithmic; no fabricated data presented as verified
+- **Static Bengaluru dataset** (33 places) — can be replaced with API/live data later
+- **Group type directly influences filtering**: family_with_kids excludes nightlife, seniors down-rank physically demanding
+- **Budget overspend** produces concrete suggestions (swap free alt, remove lowest) not just warnings
+- **All edit operations** (swap/remove/reorder) trigger end-to-end recalculation of affected day + budget
+
 ### Production Readiness Score: 7/10
 - **Testing**: 7/10 (good unit coverage, no E2E, no CI)
 - **Security**: 5/10 (CORS fixed, API keys exposed, no auth, bare excepts)

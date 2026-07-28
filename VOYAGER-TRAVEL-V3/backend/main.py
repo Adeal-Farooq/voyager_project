@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.core.config import settings
 from backend.core.database import db
-from backend.api import search, routes, journey
+from backend.api import search, routes, journey, trip_planner
  
 app = FastAPI(
     title=settings.APP_NAME,
@@ -24,6 +24,7 @@ app.add_middleware(
 app.include_router(search.router)
 app.include_router(routes.router)
 app.include_router(journey.router)
+app.include_router(trip_planner.router)
 
 @app.on_event("startup")
 async def startup():

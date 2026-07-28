@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { SearchResponse, NearbyResponse, RoutePlanV2Response, RidePriceResponse, EnrichSingleResponse, AllSegmentsResponse } from '../types'
+import type { SearchResponse, NearbyResponse, RoutePlanV2Response, RidePriceResponse, EnrichSingleResponse, AllSegmentsResponse, TripPlanResponse, TripPlanRequest } from '../types'
 import type { PlaceResult } from '../types'
 
 const api = axios.create({
@@ -57,6 +57,20 @@ export async function enrichPlace(place: PlaceResult): Promise<EnrichSingleRespo
     place_type: place.place_type,
     address: place.address,
   })
+  return data
+}
+
+export async function planTrip(request: TripPlanRequest): Promise<TripPlanResponse> {
+  const { data } = await api.post<TripPlanResponse>('/trip/plan', request)
+  return data
+}
+
+export async function getTripDestinationSuggestions(climate?: string, maxDistance?: number, theme?: string): Promise<{ suggestions: { name: string; lat: number; lng: number; reason: string }[] }> {
+  const params: any = {}
+  if (climate) params.climate = climate
+  if (maxDistance) params.max_distance = maxDistance
+  if (theme) params.theme = theme
+  const { data } = await api.get('/trip/destination-suggestions', { params })
   return data
 }
 
